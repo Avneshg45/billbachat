@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>BillBachat — Bill OCR + Price Compare</title>
+<meta name="theme-color" content="#0a0e13"/>
+<meta name="description" content="Bill ki photo lo, items nikaalo, store rates compare karo aur bachat dekho. Offline, free, private."/>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="icon" href="icon.svg" type="image/svg+xml"/>
+<link rel="apple-touch-icon" href="icon.svg"/>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#0a0e13;--bg2:#0f151d;--card:#131b24;--card2:#182231;--line:#1e2a37;
+  --txt:#e9eff6;--mut:#8a9aab;--acc:#a3e635;--acc2:#22d3ee;
+  --warn:#fbbf24;--bad:#fb7185;--good:#4ade80;--r:14px;
+}
+html,body{margin:0;background:
+  radial-gradient(1100px 500px at 12% -10%,rgba(163,230,53,.10),transparent 60%),
+  radial-gradient(900px 500px at 88% 0%,rgba(34,211,238,.09),transparent 60%),
+  var(--bg);color:var(--txt);
+  font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;line-height:1.2;letter-spacing:-.02em}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px 100px}
+header{position:sticky;top:0;z-index:60;backdrop-filter:blur(14px);background:rgba(10,14,19,.85);border-bottom:1px solid var(--line)}
+.hbar{max-width:1180px;margin:0 auto;padding:12px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.logo{display:flex;gap:10px;align-items:center;font-weight:800;letter-spacing:-.03em;font-size:18px}
+.dot{width:26px;height:26px;border-radius:9px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#06210b;font-size:14px;font-weight:900}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:transparent;border:1px solid transparent;color:var(--mut);padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:600;font-size:13px}
+nav button:hover{color:var(--txt);background:var(--card)}
+nav button.on{background:var(--card2);color:var(--acc);border-color:var(--line)}
+main{padding-top:24px}
+section{display:none;animation:fade .22s ease}
+section.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:var(--r);padding:20px}
+.card+.card{margin-top:16px}
+.muted{color:var(--mut)}
+.sm{font-size:13px}.xs{font-size:12px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.btn{background:var(--acc);color:#08210c;border:0;padding:11px 18px;border-radius:11px;font-weight:800;cursor:pointer;font-size:14px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.btn.ghost:hover{background:var(--card2)}
+.btn.cy{background:var(--acc2);color:#04222a}
+.btn.wa{background:#25d366;color:#04240f}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:8px 13px;font-size:13px}
+.drop{border:2px dashed #2b3a4b;border-radius:var(--r);padding:32px 18px;text-align:center;cursor:pointer;transition:.18s;background:rgba(255,255,255,.015)}
+.drop:hover,.drop.hot{border-color:var(--acc);background:rgba(163,230,53,.06)}
+.drop b{color:var(--acc)}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--card);color:var(--mut);padding:5px 11px;border-radius:999px;font-size:12px;font-weight:600}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat .b{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat .b .k{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mut);font-weight:700}
+.stat .b .v{font-size:22px;font-weight:800;letter-spacing:-.03em;margin-top:5px}
+.v.good{color:var(--good)}.v.bad{color:var(--bad)}.v.warn{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.07em;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid #16202b;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+input[type=text],input[type=number],input[type=url],select,textarea{background:#0d141c;border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc2)}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
+.tag{font-size:11px;padding:3px 8px;border-radius:999px;font-weight:700;background:var(--card2);border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.tag.best{background:rgba(74,222,128,.14);border-color:rgba(74,222,128,.35);color:var(--good)}
+.tag.live{background:rgba(34,211,238,.15);border-color:rgba(34,211,238,.4);color:var(--acc2)}
+.prog{height:7px;border-radius:99px;background:#16202b;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+canvas.prev{max-width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+.hide{display:none!important}
+.note{background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.22);border-radius:12px;padding:12px 14px;font-size:13px;color:#bdeaf5}
+.warnbox{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.28);border-radius:12px;padding:12px 14px;font-size:13px;color:#fde9b8}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}nav{width:100%;overflow:auto;margin-left:0}}
+pre{background:#0b1219;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font-size:12px;color:#b9c9d8}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.splitrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed #1b2734;font-size:13.5px}
+.splitrow:last-child{border-bottom:0}
+.foot{color:var(--mut);font-size:12px;text-align:center;padding:26px 0 0}
+.videoBox{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000}
+video{width:100%;display:block}
+.scanline{position:absolute;left:6%;right:6%;height:2px;background:var(--acc);box-shadow:0 0 14px var(--acc);animation:scan 2.2s ease-in-out infinite}
+@keyframes scan{0%,100%{top:22%}50%{top:78%}}
+.histItem{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);margin-bottom:10px}
+.chartbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;position:relative;height:280px}
+.empty{text-align:center;padding:44px 16px;color:var(--mut)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hbar">
+    <div class="logo"><span class="dot">₹</span> BillBachat</div>
+    <nav id="nav">
+      <button data-tab="scan" class="on">Scan</button>
+      <button data-tab="review">Review</button>
+      <button data-tab="compare">Compare</button>
+      <button data-tab="history">History</button>
+      <button data-tab="insights">Insights</button>
+      <button data-tab="book">Price Book</button>
+    </nav>
+    <button class="btn ghost sm hide" id="installBtn">Install</button>
+  </div>
+</header>
+
+<div class="wrap"><main>
+
+<!-- ========== SCAN ========== -->
+<section id="scan" class="on">
+  <h1 style="font-size:30px">Bill upload karo. <span style="color:var(--acc)">Bachat dekho.</span></h1>
+  <p class="muted" style="max-width:730px;margin:8px 0 20px">
+    Bill ki photo ya barcode — items khud nikal jaayenge, phir store rates se compare hoke batayenge kitna bach sakta hai.
+    Sab kuch device pe chalta hai: koi upload, koi login, koi paisa nahi.
+  </p>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:14px">
+      <button class="btn sm" data-mode="photo" id="mPhoto">📄 Bill photo</button>
+      <button class="btn ghost sm" data-mode="barcode" id="mBarcode">▮▯ Barcode scan</button>
+      <span class="grow"></span>
+      <span class="pill" id="enginePill">OCR: loading…</span>
+    </div>
+
+    <div id="panePhoto">
+      <div id="drop" class="drop">
+        <div style="font-size:30px">📄</div>
+        <p style="margin:10px 0 4px"><b>Photo yahan drop karo</b> ya click karke choose karo</p>
+        <p class="xs muted">JPG / PNG / WEBP · bill seedha aur flat rakho</p>
+        <input type="file" id="file" accept="image/*" capture="environment" class="hide"/>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn ghost sm" id="demoBtn">Demo bill</button>
+        <button class="btn ghost sm" id="manualBtn">Manual entry</button>
+      </div>
+      <div id="prep" class="hide" style="margin-top:18px">
+        <div class="grid2">
+          <div><div class="xs muted" style="margin-bottom:6px">Original</div><canvas id="rawCv" class="prev"></canvas></div>
+          <div><div class="xs muted" style="margin-bottom:6px">OCR input</div><canvas id="prepCv" class="prev"></canvas></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <label class="xs muted">Contrast <input type="range" id="contrast" min="0.8" max="2.6" step="0.1" value="1.7" style="width:120px"></label>
+          <label class="xs muted"><input type="checkbox" id="biner" checked> Binarize</label>
+          <label class="xs muted"><input type="checkbox" id="smart"> Smart enhance (OpenCV)</label>
+          <span class="grow"></span>
+          <button class="btn" id="ocrBtn">Text nikalo →</button>
+        </div>
+        <p class="xs muted" style="margin-top:8px">Smart enhance deskew + adaptive threshold karta hai — tirchhi ya kam-roshni photo ke liye. Pehli baar ~8MB engine load hoga.</p>
+      </div>
+      <div id="ocrBox" class="hide" style="margin-top:16px">
+        <div class="row xs muted" style="justify-content:space-between"><span id="ocrStage">…</span><span id="ocrPct">0%</span></div>
+        <div class="prog" style="margin-top:6px"><i id="ocrBar"></i></div>
+      </div>
+      <div id="ocrErr" class="warnbox hide" style="margin-top:14px"></div>
+    </div>
+
+    <div id="paneBarcode" class="hide">
+      <div class="grid2">
+        <div>
+          <div class="videoBox"><video id="cam" playsinline muted></video><div class="scanline"></div></div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn sm" id="camStart">Camera chalu</button>
+            <button class="btn ghost sm" id="camStop" disabled>Band</button>
+          </div>
+        </div>
+        <div>
+          <label class="xs muted">Barcode number manually</label>
+          <div class="row" style="margin-top:6px">
+            <input type="text" id="bcInput" placeholder="8901234567890" style="max-width:220px"/>
+            <button class="btn sm" id="bcAdd">Add</button>
+          </div>
+          <p class="xs muted" style="margin-top:12px">Camera scan Chrome/Android pe chalta hai (BarcodeDetector API). iPhone pe number type karo.</p>
+          <div id="bcLog" class="xs" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="font-size:15px">Flow</h3>
+    <ol class="sm muted" style="margin:10px 0 0;padding-left:18px">
+      <li>Photo/barcode se items aate hain (galat ho to Review mein theek karo).</li>
+      <li>Har item price book + live rates se match hota hai, ₹/kg aur ₹/L normalize hoke.</li>
+      <li>Delivery fee jod ke net bachat, aur ek/do-teen dukaan ka plan milta hai.</li>
+      <li>Report save karo, history mein trend dekho, WhatsApp pe share karo.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ========== REVIEW ========== -->
+<section id="review">
+  <h1 style="font-size:26px">Parsed items check karo</h1>
+  <p class="muted sm" style="margin:8px 0 18px">OCR ne jo padha wo neeche hai. Naam/qty/price edit karo, match dropdown se badlo, faltu line hata do.</p>
+  <div class="card">
+    <div class="row" style="margin-bottom:14px">
+      <span class="pill" id="countPill">0 items</span>
+      <span class="pill" id="totalPill">₹0.00</span>
+      <span class="grow"></span>
+      <button class="btn ghost sm" id="addRow">+ Item</button>
+      <button class="btn ghost sm" id="clearAll">Clear</button>
+      <button class="btn" id="toCompare">Compare →</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="min-width:200px">Bill line</th><th style="width:70px">Qty</th><th style="width:96px">Price ₹</th><th style="min-width:220px">Matched product</th><th style="width:90px">₹/unit</th><th style="width:38px"></th></tr></thead>
+        <tbody id="revBody"></tbody>
+      </table>
+    </div>
+    <p class="xs muted" style="margin-top:12px">Pack size (500g / 1L / 200ml) naam mein likho — tab unit-price compare sahi hota hai.</p>
+  </div>
+</section>
+
+<!-- ========== COMPARE ========== -->
+<section id="compare">
+  <h1 style="font-size:26px">Bachat report</h1>
+  <p class="muted sm" style="margin:8px 0 18px">Aapne jo diya vs best available rate — delivery fee ke baad ka net figure.</p>
+  <div class="card">
+    <div class="row" style="margin-bottom:16px">
+      <label class="xs muted">Store limit
+        <select id="storeLimit" style="width:auto;margin-left:6px">
+          <option value="1">1 dukaan</option><option value="2">2 dukaanein</option>
+          <option value="3">3 dukaanein</option><option value="99">Max bachat</option>
+        </select>
+      </label>
+      <label class="xs muted"><input type="checkbox" id="useFee" checked> Delivery fee</label>
+      <span class="grow"></span>
+      <button class="btn ghost sm" id="exportBtn">CSV</button>
+      <button class="btn cy sm" id="saveBtn">History mein save</button>
+    </div>
+    <div class="stat" id="statBox"></div>
+  </div>
+  <div class="card" id="planCard"><h3 style="font-size:15px;margin-bottom:12px">Optimized plan</h3><div id="planBox"></div></div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:12px">Item-wise breakdown</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Item</th><th>Qty</th><th>Aapne diya</th><th>Best rate</th><th>Kahan</th><th>Bachat</th><th>Sasta alternative</th></tr></thead>
+        <tbody id="cmpBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:12px">Share card</h3>
+    <div class="row">
+      <button class="btn ghost sm" id="cardBtn">Card banao</button>
+      <button class="btn wa sm" id="waBtn">WhatsApp pe bhejo</button>
+      <span class="grow"></span>
+      <span class="xs muted">1080×1350 image — status/story ke liye</span>
+    </div>
+    <div id="cardWrap" class="hide" style="margin-top:14px">
+      <canvas id="shareCv" style="max-width:340px;width:100%;border-radius:12px;border:1px solid var(--line)"></canvas>
+      <div class="row" style="margin-top:10px"><button class="btn ghost sm" id="dlCard">Download</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== HISTORY ========== -->
+<section id="history">
+  <h1 style="font-size:26px">Bill history</h1>
+  <p class="muted sm" style="margin:8px 0 18px">Save kiye gaye bills — sirf is device pe. Reopen karke dobara compare kar sakte ho.</p>
+  <div class="card">
+    <div class="row" style="margin-bottom:14px">
+      <span class="pill" id="histPill">0 bills</span>
+      <span class="grow"></span>
+      <button class="btn ghost sm" id="histExport">CSV export</button>
+      <button class="btn ghost sm" id="histClear">Sab delete</button>
+    </div>
+    <div id="histList"></div>
+  </div>
+</section>
+
+<!-- ========== INSIGHTS ========== -->
+<section id="insights">
+  <h1 style="font-size:26px">Insights</h1>
+  <p class="muted sm" style="margin:8px 0 18px">Kharcha, category split aur bachat ka trend — history se banta hai.</p>
+  <div class="card"><div class="stat" id="insStat"></div></div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:12px">Bill-wise kharcha</h3>
+    <div class="chartbox"><canvas id="cSpend"></canvas></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:12px">Category split</h3>
+    <div class="chartbox"><canvas id="cCat"></canvas></div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:12px">Bill-wise bachat</h3>
+    <div class="chartbox"><canvas id="cSave"></canvas></div>
+  </div>
+</section>
+
+<!-- ========== PRICE BOOK ========== -->
+<section id="book">
+  <h1 style="font-size:26px">Price Book</h1>
+  <p class="muted sm" style="margin:8px 0 18px">Har item ka har store rate. Kisi bhi rate ko edit karo — turant save. CSV import/export bhi hai.</p>
+  <div class="card">
+    <div class="row">
+      <input type="text" id="bookSearch" placeholder="Item dhundo… (atta, milk, soap)" style="max-width:250px"/>
+      <select id="catFilter" style="max-width:180px"></select>
+      <span class="grow"></span>
+      <button class="btn ghost sm" id="importBtn">CSV import</button>
+      <button class="btn ghost sm" id="exportBook">CSV export</button>
+      <button class="btn ghost sm" id="resetBook">Reset</button>
+      <input type="file" id="csvFile" accept=".csv,text/csv" class="hide"/>
+    </div>
+    <p class="xs muted" style="margin-top:10px">CSV: <code>item,store,price</code> · khaali price = unavailable</p>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:12px">Custom item add karo</h3>
+    <div class="row">
+      <input type="text" id="ciName" placeholder="Item ka naam" style="max-width:200px"/>
+      <input type="number" id="ciPrice" placeholder="Rate ₹" style="max-width:110px"/>
+      <input type="text" id="ciUnit" placeholder="500g / 1L / 1pc" style="max-width:130px"/>
+      <input type="text" id="ciBc" placeholder="Barcode (optional)" style="max-width:180px"/>
+      <button class="btn sm" id="ciAdd">Add</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="font-size:15px;margin-bottom:12px">Live rates (worker)</h3>
+    <p class="sm muted" style="margin-bottom:10px">Yeh URL set karne pe app har item ke liye live rate try karega. Fail ho to chup-chaap book pe gir jaayega. Neeche worker ka code hai — Cloudflare free tier pe 2 min mein deploy hota hai.</p>
+    <div class="row">
+      <input type="url" id="liveUrl" placeholder="https://your-worker.workers.dev/prices"/>
+      <button class="btn sm" id="liveSave">Save</button>
+      <button class="btn cy sm" id="liveFetch">Live rates fetch</button>
+    </div>
+    <div id="liveLog" class="xs muted" style="margin-top:10px"></div>
+    <details style="margin-top:14px"><summary class="sm muted" style="cursor:pointer">Worker code (BigBasket search)</summary>
+      <pre style="margin-top:10px"><code>export default {
+  async fetch(req) {
+    const url = new URL(req.url);
+    const q = url.searchParams.get("q");
+    if (!q) return json({ hits: [] });
+    const r = await fetch("https://www.bigbasket.com/ps/?q=" + encodeURIComponent(q), {
+      headers: { "user-agent": "Mozilla/5.0 (Linux; Android 13)", "accept-language": "en-IN" }
+    });
+    const html = await r.text();
+    const hits = [...html.matchAll(/data-qa="product-name"[^&gt;]*&gt;([^&lt;]+)[\s\S]{0,500}?₹\s*([\d.]+)/g)]
+      .slice(0, 4).map(m =&gt; ({ name: m[1].trim(), price: +m[2] }));
+    return json({ hits });
+  }
+};
+const json = (o) =&gt; new Response(JSON.stringify(o), {
+  headers: { "content-type": "application/json", "access-control-allow-origin": "*" }
+});</code></pre>
+      <p class="xs muted" style="margin-top:8px">HTML badle to regex adjust karo — Blinkit/JioMart ke liye alag worker likh ke same shape <code>{hits:[{name,price}]}</code> return karao.</p>
+    </details>
+  </div>
+  <p class="foot">BillBachat v2 · sab data device pe · koi tracking nahi</p>
+</section>
+
+</main></div>
+
+<script>
+/* ==========================================================
+   BillBachat v2 — single file, zero backend, PWA
+   ========================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const money = n => "₹" + (Math.round((n + Number.EPSILON) * 100) / 100)
+  .toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+function hash(s){ let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rnd(seed){ let t = (seed + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+
+/* ---------------- stores ---------------- */
+const STORES = [
+  { id:"dmart",    name:"DMart",          mult:0.79, fee:0,   avail:0.88 },
+  { id:"jiomart",  name:"JioMart",        mult:0.87, fee:0,   avail:0.90 },
+  { id:"relsmart", name:"Reliance Smart", mult:0.92, fee:20,  avail:0.85 },
+  { id:"bigbasket",name:"BigBasket",      mult:1.00, fee:25,  avail:0.94 },
+  { id:"amazon",   name:"Amazon Fresh",   mult:1.06, fee:35,  avail:0.80 },
+  { id:"blinkit",  name:"Blinkit",        mult:1.14, fee:30,  avail:0.92 },
+  { id:"kirana",   name:"Local Kirana",   mult:1.19, fee:0,   avail:0.97 }
+];
+const S = Object.fromEntries(STORES.map(s => [s.id, s]));
+
+/* ---------------- catalog ---------------- */
+const C = (id, name, brand, cat, qty, unit, base) => ({ id, name, brand, cat, unit:{ qty, unit }, base, custom:false });
+let CATALOG = [
+  C("milk500","Milk 500ml","Amul Taaza","Dairy",500,"ml",27),
+  C("gold1l","Gold Full Cream Milk 1L","Amul","Dairy",1000,"ml",68),
+  C("butter500","Butter 500g","Amul","Dairy",500,"g",285),
+  C("cheese200","Cheese Slices 200g","Amul","Dairy",200,"g",135),
+  C("curd400","Dahi 400g","Nestle","Dairy",400,"g",45),
+  C("curd1k","Curd 1kg","Mother Dairy","Dairy",1000,"g",90),
+  C("paneer200","Paneer 200g","Amul","Dairy",200,"g",95),
+  C("atta5","Atta 5kg","Aashirvaad","Staples",5000,"g",285),
+  C("attapil5","Atta 5kg","Pillsbury","Staples",5000,"g",248),
+  C("rice1","Basmati Rice 1kg","India Gate","Staples",1000,"g",165),
+  C("salt1","Iodised Salt 1kg","Tata","Staples",1000,"g",28),
+  C("sunflower1","Sunflower Oil 1L","Fortune","Staples",1000,"ml",145),
+  C("saffola1","Gold Oil 1L","Saffola","Staples",1000,"ml",195),
+  C("toor1","Toor Dal 1kg","Loose","Staples",1000,"g",165),
+  C("moong1","Moong Dal 1kg","Loose","Staples",1000,"g",135),
+  C("chana1","Chana Dal 1kg","Loose","Staples",1000,"g",95),
+  C("sugar1","Sugar 1kg","Loose","Staples",1000,"g",46),
+  C("poha500","Poha 500g","Loose","Staples",500,"g",32),
+  C("sooji500","Sooji 500g","Loose","Staples",500,"g",30),
+  C("besan500","Besan 500g","Loose","Staples",500,"g",55),
+  C("maida500","Maida 500g","Loose","Staples",500,"g",28),
+  C("lays52","Magic Masala Chips 52g","Lay's","Snacks",52,"g",20),
+  C("kurkure90","Kurkure Masala Munch 90g","Kurkure","Snacks",90,"g",20),
+  C("parleg250","Parle-G 250g","Parle","Snacks",250,"g",30),
+  C("goodday200","Good Day Cashew 200g","Britannia","Snacks",200,"g",45),
+  C("bhujia200","Aloo Bhujia 200g","Haldiram","Snacks",200,"g",55),
+  C("oreo120","Oreo 120g","Cadbury","Snacks",120,"g",35),
+  C("dairymilk55","Dairy Milk 55g","Cadbury","Snacks",55,"g",45),
+  C("bingo66","Mad Angles 66g","Bingo","Snacks",66,"g",20),
+  C("tatatea500","Premium Tea 500g","Tata","Beverages",500,"g",265),
+  C("nescafe50","Classic Coffee 50g","Nescafe","Beverages",50,"g",175),
+  C("bournvita500","Bournvita 500g","Cadbury","Beverages",500,"g",245),
+  C("real1l","Orange Juice 1L","Real","Beverages",1000,"ml",120),
+  C("coke750","Coca Cola 750ml","Coca Cola","Beverages",750,"ml",40),
+  C("bisleri1l","Water 1L","Bisleri","Beverages",1000,"ml",20),
+  C("redbull250","Energy Drink 250ml","Red Bull","Beverages",250,"ml",125),
+  C("colgate200","Strong Teeth 200g","Colgate","Personal Care",200,"g",105),
+  C("dove340","Shampoo 340ml","Dove","Personal Care",340,"ml",320),
+  C("lifebuoy125","Soap 125g","Lifebuoy","Personal Care",125,"g",42),
+  C("dettol200","Handwash 200ml","Dettol","Personal Care",200,"ml",99),
+  C("mach3","Mach3 Razor 1pc","Gillette","Personal Care",1,"pc",349),
+  C("surf1k","Surf Excel 1kg","Surf Excel","Household",1000,"g",145),
+  C("vim200","Vim Bar 200g","Vim","Household",200,"g",30),
+  C("harpic500","Harpic 500ml","Harpic","Household",500,"ml",95),
+  C("colin500","Colin 500ml","Colin","Household",500,"ml",110),
+  C("lizol1l","Lizol 1L","Lizol","Household",1000,"ml",190),
+  C("goodknight","Good Knight Refill 45ml","Good Knight","Household",45,"ml",78),
+  C("odomos100","Odomos 100ml","Odomos","Household",100,"ml",95),
+  C("onion1","Onion 1kg","Loose","Fresh",1000,"g",38),
+  C("potato1","Potato 1kg","Loose","Fresh",1000,"g",32),
+  C("tomato1","Tomato 1kg","Loose","Fresh",1000,"g",45),
+  C("banana1","Banana 1kg","Loose","Fresh",1000,"g",55),
+  C("apple1","Apple 1kg","Loose","Fresh",1000,"g",165),
+  C("coriander100","Coriander 100g","Loose","Fresh",100,"g",15),
+  C("eggs6","Eggs 6pc","Farm","Protein",6,"pc",48),
+  C("chicken1","Chicken 1kg","Fresh","Protein",1000,"g",260),
+  C("tofu200","Tofu 200g","Sofit","Protein",200,"g",60),
+  C("bread400","Bread 400g","Britannia","Bakery",400,"g",50),
+  C("bun4","Burger Buns 4pc","Local","Bakery",4,"pc",35)
+];
+
+/* barcodes: deterministic per item */
+function bcOf(id){ return "890" + String(hash(id) % 1e10).padStart(10, "0"); }
+function buildIndex(){
+  BY_ID = Object.fromEntries(CATALOG.map(i => [i.id, i]));
+  BY_BC = Object.fromEntries(CATALOG.map(i => [bcOf(i.id), i.id]));
+  CATS = [...new Set(CATALOG.map(i => i.cat))].sort();
+}
+let BY_ID = {}, BY_BC = {}, CATS = [];
+buildIndex();
+
+/* ---------------- state ---------------- */
+let overrides = {}, customItems = [], liveMap = {}, rows = [], history = [];
+try { overrides = JSON.parse(localStorage.getItem("bb_overrides") || "{}"); } catch {}
+try { customItems = JSON.parse(localStorage.getItem("bb_custom") || "[]"); } catch {}
+try { history = JSON.parse(localStorage.getItem("bb_history") || "[]"); } catch {}
+let liveUrl = localStorage.getItem("bb_liveurl") || "";
+
+function boot(){
+  if (customItems.length){
+    CATALOG = CATALOG.concat(customItems);
+    buildIndex();
+  }
+  $("#liveUrl").value = liveUrl;
+}
+const saveOv = () => localStorage.setItem("bb_overrides", JSON.stringify(overrides));
+const saveHist = () => localStorage.setItem("bb_history", JSON.stringify(history));
+const saveCustom = () => localStorage.setItem("bb_custom", JSON.stringify(customItems));
+
+/* ---------------- units ---------------- */
+const isW = u => u.unit === "g" || u.unit === "kg";
+const isV = u => u.unit === "ml" || u.unit === "L";
+function perBaseLabel(u){ return isW(u) ? "/kg" : isV(u) ? "/L" : "/pc"; }
+function perBase(price, u){
+  if (isW(u)) { const g = u.unit === "kg" ? u.qty * 1000 : u.qty; return g ? price / (g / 1000) : null; }
+  if (isV(u)) { const m = u.unit === "L" ? u.qty * 1000 : u.qty; return m ? price / (m / 1000) : null; }
+  return u.qty ? price / u.qty : null;
+}
+
+/* ---------------- pricing ---------------- */
+function priceFor(item, sid){
+  const key = item.id + "|" + sid;
+  if (key in overrides) return overrides[key];
+  const st = S[sid];
+  if (!st) return null;
+  if (rnd(hash(item.id + "|" + sid)) > st.avail) return null;
+  const j = (rnd(hash(sid + ":" + item.id)) - 0.5) * 0.15;
+  return Math.max(1, Math.round(item.base * st.mult * (1 + j) * 100) / 100);
+}
+function offersFor(item){
+  const out = [];
+  for (const st of STORES){
+    const p = priceFor(item, st.id);
+    if (p != null) out.push({ store: st, price: p, live: false });
+  }
+  for (const h of (liveMap[item.id] || [])){
+    out.push({ store: { id: "live_" + h.store, name: "LIVE · " + h.store, fee: 0 }, price: h.price, live: true });
+  }
+  return out.sort((a, b) => a.price - b.price);
+}
+
+/* ---------------- fuzzy match ---------------- */
+const norm = s => s.toLowerCase().replace(/[^a-z0-9\s.]/g, " ").replace(/\s+/g, " ").trim();
+function lev(a, b){
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i), cur = new Array(n + 1);
+  for (let i = 1; i <= m; i++){
+    cur[0] = i;
+    for (let j = 1; j <= n; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    const t = prev; prev = cur; cur = t;
+  }
+  return prev[n];
+}
+function score(q, item){
+  const hay = norm(item.name + " " + item.brand + " " + item.cat);
+  const qt = q.split(" ").filter(w => w.length > 2);
+  if (!qt.length) return 0;
+  const ht = hay.split(" ");
+  let hit = 0;
+  for (const w of qt) if (ht.some(x => x === w || (x.length > 3 && x.startsWith(w)) || (w.length > 3 && w.startsWith(x)))) hit++;
+  const jac = hit / qt.length;
+  const sim = 1 - lev(q, hay) / Math.max(q.length, hay.length, 1);
+  return jac * 0.68 + sim * 0.32;
+}
+function bestMatch(text){
+  const q = norm(text);
+  if (!q) return null;
+  let best = null, bs = 0;
+  for (const it of CATALOG){ const s = score(q, it); if (s > bs){ bs = s; best = it; } }
+  return bs >= 0.42 ? { item: best, score: bs } : null;
+}
+function candidates(text, n = 8){
+  const q = norm(text);
+  if (!q) return [];
+  return CATALOG.map(it => ({ it, s: score(q, it) }))
+    .sort((a, b) => b.s - a.s).slice(0, n).filter(c => c.s > 0.18).map(c => c.it);
+}
+
+/* ---------------- bill parsing ---------------- */
+const SKIP = /\b(bill|invoice|gst|gstin|date|time|cash|change|tender|total|subtotal|sub total|discount|savings|thank|welcome|upi|card|round|off|qty|rate|amount|mrp|tax|cgst|sgst|hsn|tel|phone|mob|address|store|manager|customer|kasar|balance|items|count)\b/i;
+const UNIT_RE = /\b(\d+(?:\.\d+)?)\s*(kg|g|gm|gms|ml|l|ltr|litre|pc|pcs|pack)\b/i;
+
+function parseBill(text){
+  const out = [];
+  const lines = text.split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  for (const line of lines){
+    if (line.length < 3) continue;
+    const letters = (line.match(/[a-z]/gi) || []).length;
+    if (letters < 2) continue;
+    const nums = [...line.matchAll(/\d+(?:[.,]\d{1,2})?/g)]
+      .map(m => ({ v: parseFloat(m[0].replace(",", ".")), i: m.index, raw: m[0] }));
+    if (!nums.length) continue;
+    if (SKIP.test(line) && letters < 26) continue;
+
+    let priceTok = null;
+    for (let k = nums.length - 1; k >= 0; k--){
+      if (nums[k].v >= 1 && nums[k].v <= 100000){ priceTok = nums[k]; break; }
+    }
+    if (!priceTok) continue;
+
+    let qty = 1;
+    const before = nums.filter(n => n.i < priceTok.i);
+    if (before.length){
+      const q = before[before.length - 1];
+      if (Number.isInteger(q.v) && q.v >= 1 && q.v <= 40 && !/[.,]/.test(q.raw)) qty = q.v;
+    }
+
+    let name = line.slice(0, priceTok.i).replace(/[.\-–—_]+$/, "").trim();
+    name = name.replace(/\b\d+\s*[xX]\s*$/, "").trim();
+    if (!name || name.length < 2) continue;
+    if (/^[\d\s.,]+$/.test(name)) continue;
+
+    const um = name.match(UNIT_RE);
+    let unit = null;
+    if (um){
+      let u = um[2].toLowerCase();
+      u = { gm:"g", gms:"g", ltr:"L", litre:"L", l:"L", kg:"kg", pcs:"pc", pack:"pc" }[u] || u;
+      if (["g","kg","ml","L","pc"].includes(u)) unit = { qty: parseFloat(um[1]), unit: u };
+    }
+    const m = bestMatch(name);
+    out.push({ raw: name, qty, price: priceTok.v, unit, match: m ? m.item.id : null });
+  }
+  return out.slice(0, 80);
+}
+
+/* ---------------- tabs ---------------- */
+$$("#nav button").forEach(b => b.addEventListener("click", () => {
+  $$("#nav button").forEach(x => x.classList.toggle("on", x === b));
+  $$("section").forEach(s => s.classList.toggle("on", s.id === b.dataset.tab));
+  const t = b.dataset.tab;
+  if (t === "book") renderBook();
+  if (t === "compare") renderCompare();
+  if (t === "history") renderHistory();
+  if (t === "insights") renderInsights();
+  window.scrollTo({ top:0, behavior:"smooth" });
+}));
+const go = id => { const b = $(`#nav button[data-tab="${id}"]`); if (b) b.click(); };
+
+/* ---------------- modes ---------------- */
+$$("[data-mode]").forEach(b => b.addEventListener("click", () => {
+  $$("[data-mode]").forEach(x => x.classList.toggle("ghost", x !== b));
+  $("#panePhoto").classList.toggle("hide", b.dataset.mode !== "photo");
+  $("#paneBarcode").classList.toggle("hide", b.dataset.mode !== "barcode");
+  if (b.dataset.mode === "barcode") startCam();
+}));
+
+/* ---------------- image + OCR ---------------- */
+let imgBitmap = null, imgW = 0, imgH = 0;
+const drop = $("#drop"), fileIn = $("#file");
+drop.addEventListener("click", () => fileIn.click());
+["dragenter","dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("hot"); }));
+["dragleave","drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("hot"); }));
+drop.addEventListener("drop", ev => { const f = ev.dataTransfer.files && ev.dataTransfer.files[0]; if (f) loadFile(f); });
+fileIn.addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f) loadFile(f); });
+
+async function loadFile(file){
+  if (!file.type.startsWith("image/")) return;
+  const bmp = await createImageBitmap(file);
+  imgBitmap = bmp;
+  const scale = Math.min(1, 1500 / bmp.width);
+  imgW = Math.round(bmp.width * scale); imgH = Math.round(bmp.height * scale);
+  const cv = $("#rawCv"); cv.width = imgW; cv.height = imgH;
+  cv.getContext("2d").drawImage(bmp, 0, 0, imgW, imgH);
+  $("#prep").classList.remove("hide");
+  $("#ocrErr").classList.add("hide");
+  drawPrep();
+}
+function drawPrep(){
+  if (!imgBitmap) return;
+  const dst = $("#prepCv");
+  dst.width = imgW; dst.height = imgH;
+  const ctx = dst.getContext("2d");
+  ctx.drawImage($("#rawCv"), 0, 0);
+  const img = ctx.getImageData(0, 0, imgW, imgH), d = img.data;
+  const k = parseFloat($("#contrast").value), bin = $("#biner").checked;
+  for (let i = 0; i < d.length; i += 4){
+    let g = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+    g = clamp((g - 128) * k + 128, 0, 255);
+    if (bin) g = g > 148 ? 255 : 0;
+    d[i] = d[i+1] = d[i+2] = g;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+$("#contrast").addEventListener("input", drawPrep);
+$("#biner").addEventListener("change", drawPrep);
+
+/* OpenCV smart enhance */
+let cvReady = false;
+function loadOpenCV(){
+  return new Promise((res, rej) => {
+    if (window.cv && window.cv.Mat) return res();
+    const s = document.createElement("script");
+    s.src = "https://docs.opencv.org/4.10.0/opencv.js";
+    s.async = true;
+    s.onload = () => {
+      const wait = () => {
+        if (window.cv && window.cv.Mat){ cvReady = true; res(); }
+        else setTimeout(wait, 120);
+      };
+      wait();
+    };
+    s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+async function smartEnhance(){
+  await loadOpenCV();
+  const src = cv.imread($("#rawCv"));
+  const gray = new cv.Mat(), blur = new cv.Mat(), th = new cv.Mat();
+  try {
+    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+    cv.GaussianBlur(gray, blur, new cv.Size(3, 3), 0);
+    cv.adaptiveThreshold(blur, th, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, 31, 12);
+
+    // deskew
+    const inv = new cv.Mat();
+    cv.bitwise_not(th, inv);
+    const pts = cv.findNonZero(inv);
+    let angle = 0;
+    if (pts && pts.rows > 60){
+      const rect = cv.minAreaRect(pts);
+      angle = rect.angle;
+      if (angle < -45) angle += 90;
+      if (Math.abs(angle) > 0.4 && Math.abs(angle) < 20){
+        const M = cv.getRotationMatrix2D(new cv.Point(src.cols / 2, src.rows / 2), angle, 1);
+        cv.warpAffine(th, th, M, new cv.Size(src.cols, src.rows), cv.INTER_CUBIC, cv.BORDER_CONSTANT, new cv.Scalar(255, 255, 255, 255));
+        M.delete();
+      }
+    }
+    if (pts) pts.delete();
+    inv.delete();
+    cv.imshow($("#prepCv"), th);
+  } finally {
+    src.delete(); gray.delete(); blur.delete(); th.delete();
+  }
+}
+
+let tessLoaded = false;
+function loadTess(){
+  return new Promise((res, rej) => {
+    if (window.Tesseract) return res();
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+    s.onload = () => res();
+    s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+loadTess().then(() => { tessLoaded = true; $("#enginePill").textContent = "OCR ready"; })
+  .catch(() => { $("#enginePill").textContent = "OCR offline — demo/manual"; });
+
+$("#ocrBtn").addEventListener("click", runOCR);
+
+async function runOCR(){
+  if (!imgBitmap) return;
+  const bar = $("#ocrBar"), stage = $("#ocrStage"), pct = $("#ocrPct");
+  $("#ocrBox").classList.remove("hide");
+  $("#ocrErr").classList.add("hide");
+  $("#ocrBtn").disabled = true;
+  try {
+    if ($("#smart").checked){
+      stage.textContent = "OpenCV enhance…";
+      await smartEnhance();
+    } else drawPrep();
+    await loadTess();
+    const worker = await Tesseract.createWorker("eng", 1, {
+      logger: m => {
+        if (m.status === "recognizing text"){
+          const p = Math.round((m.progress || 0) * 100);
+          bar.style.width = p + "%"; pct.textContent = p + "%";
+          stage.textContent = "Text padha ja raha hai…";
+        } else stage.textContent = m.status.replace(/_/g, " ") + "…";
+      }
+    });
+    await worker.setParameters({ tessedit_pageseg_mode: "6", preserve_interword_spaces: "1" });
+    const { data } = await worker.recognize($("#prepCv"));
+    await worker.terminate();
+
+    const parsed = parseBill(data.text || "");
+    if (!parsed.length){
+      $("#ocrErr").classList.remove("hide");
+      $("#ocrErr").innerHTML = "Kuch padha nahi gaya. Bill flat/bright rakho, ya <b>Demo bill</b>/manual use karo.";
+    } else {
+      rows = parsed;
+      renderReview();
+      go("review");
+    }
+  } catch (e){
+    $("#ocrErr").classList.remove("hide");
+    $("#ocrErr").textContent = "OCR load nahi hua (net/CDN). Demo bill ya manual entry use karo.";
+  } finally {
+    $("#ocrBtn").disabled = false;
+    setTimeout(() => { $("#ocrBox").classList.add("hide"); bar.style.width = "0"; }, 800);
+  }
+}
+
+/* ---------------- barcode ---------------- */
+let camStream = null, bcLoop = null, bcDetector = null;
+
+async function startCam(){
+  if (camStream) return;
+  if (!("BarcodeDetector" in window)){
+    $("#bcLog").textContent = "BarcodeDetector support nahi — number type karo.";
+    return;
+  }
+  try {
+    bcDetector = new BarcodeDetector({ formats: ["ean_13","ean_8","code_128","upc_a","upc_e"] });
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    const v = $("#cam");
+    v.srcObject = camStream;
+    await v.play();
+    $("#camStop").disabled = false;
+    const tick = async () => {
+      if (!camStream) return;
+      try {
+        const codes = await bcDetector.detect(v);
+        if (codes && codes.length) addBarcode(codes[0].rawValue);
+      } catch {}
+      bcLoop = setTimeout(tick, 400);
+    };
+    tick();
+  } catch (e){
+    $("#bcLog").textContent = "Camera nahi mila: " + e.message;
+  }
+}
+function stopCam(){
+  if (camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  if (bcLoop){ clearTimeout(bcLoop); bcLoop = null; }
+  $("#camStop").disabled = true;
+}
+$("#camStart").addEventListener("click", startCam);
+$("#camStop").addEventListener("click", stopCam);
+$("#bcAdd").addEventListener("click", () => addBarcode($("#bcInput").value.trim()));
+
+let lastBc = "", lastBcAt = 0;
+function addBarcode(code){
+  if (!code) return;
+  const now = Date.now();
+  if (code === lastBc && now - lastBcAt < 1600) return;
+  lastBc = code; lastBcAt = now;
+
+  const id = BY_BC[code];
+  if (id && BY_ID[id]){
+    const it = BY_ID[id];
+    rows.push({ raw: it.name, qty: 1, price: it.base, unit: it.unit, match: id });
+    $("#bcLog").innerHTML = `✓ ${esc(it.name)} add hua`;
+    renderReview();
+    return;
+  }
+  // unknown → custom item
+  const name = prompt("Naya item (barcode " + code + "): naam?");
+  if (!name) return;
+  const p = parseFloat(prompt("Rate ₹?") || "0");
+  const u = prompt("Pack size? (500g / 1L / 1pc)", "1pc") || "1pc";
+  const um = u.match(UNIT_RE);
+  const unit = um ? { qty: parseFloat(um[1]), unit: (um[2].toLowerCase() === "kg" ? "kg" : um[2].toLowerCase()[0] === "l" ? "L" : um[2].toLowerCase()[0] === "m" ? "ml" : "pc") } : { qty:1, unit:"pc" };
+  const item = { id: "c_" + Date.now(), name, brand: "Custom", cat: "Custom", unit, base: p || 1, custom: true };
+  customItems.push(item); saveCustom();
+  CATALOG = CATALOG.concat([item]); buildIndex();
+  rows.push({ raw: name, qty: 1, price: p || 1, unit, match: item.id });
+  $("#bcLog").innerHTML = `✓ ${esc(name)} custom add hua`;
+  renderReview();
+}
+
+/* ---------------- demo / manual ---------------- */
+const DEMO = `SHREE SAI SUPER MARKET
+Bill No: 4821     Date: 02/12/2026
+--------------------------------
+Amul Butter 500g        1   285.00
+Aashirvaad Atta 5kg     1   310.00
+Tata Salt 1kg           2    28.00
+Fortune Sunflower Oil 1L 1  158.00
+Lay's Magic Masala 52g  3    20.00
+Colgate Strong Teeth 200g 1 118.00
+Surf Excel 1kg          1   160.00
+Amul Gold Milk 1L       2    72.00
+Onion 1kg               1    44.00
+Britannia Bread 400g    1    55.00
+--------------------------------
+Sub Total:  1350.00
+GST:           0.00
+TOTAL:      1350.00`;
+
+$("#demoBtn").addEventListener("click", () => { rows = parseBill(DEMO); renderReview(); go("review"); });
+$("#manualBtn").addEventListener("click", () => { rows = [{ raw:"", qty:1, price:0, unit:null, match:null }]; renderReview(); go("review"); });
+$("#addRow").addEventListener("click", () => { rows.push({ raw:"", qty:1, price:0, unit:null, match:null }); renderReview(); });
+$("#clearAll").addEventListener("click", () => { rows = []; renderReview(); });
+
+/* ---------------- review ---------------- */
+function renderReview(){
+  const tb = $("#revBody");
+  tb.innerHTML = "";
+  rows.forEach((r, idx) => {
+    const tr = document.createElement("tr");
+
+    const tdN = document.createElement("td");
+    const inN = document.createElement("input");
+    inN.type = "text"; inN.value = r.raw; inN.placeholder = "Item ka naam…";
+    inN.addEventListener("input", () => {
+      r.raw = inN.value;
+      const m = bestMatch(r.raw);
+      r.match = m ? m.item.id : null;
+      fillMatch(idx);
+      updateTotals();
+    });
+    tdN.appendChild(inN);
+
+    const tdQ = document.createElement("td");
+    const inQ = document.createElement("input");
+    inQ.type = "number"; inQ.min = "1"; inQ.value = r.qty;
+    inQ.addEventListener("input", () => { r.qty = clamp(parseInt(inQ.value, 10) || 1, 1, 999); updateTotals(); });
+    tdQ.appendChild(inQ);
+
+    const tdP = document.createElement("td");
+    const inP = document.createElement("input");
+    inP.type = "number"; inP.min = "0"; inP.step = "0.01"; inP.value = r.price || "";
+    inP.addEventListener("input", () => { r.price = parseFloat(inP.value) || 0; updateTotals(); });
+    tdP.appendChild(inP);
+
+    const tdM = document.createElement("td"); tdM.id = "m" + idx;
+    const tdU = document.createElement("td"); tdU.className = "xs muted"; tdU.id = "u" + idx;
+
+    const tdX = document.createElement("td");
+    const bx = document.createElement("button");
+    bx.className = "btn ghost xs"; bx.textContent = "✕"; bx.style.padding = "4px 8px";
+    bx.addEventListener("click", () => { rows.splice(idx, 1); renderReview(); });
+    tdX.appendChild(bx);
+
+    tr.append(tdN, tdQ, tdP, tdM, tdU, tdX);
+    tb.appendChild(tr);
+    fillMatch(idx);
+  });
+  updateTotals();
+}
+
+function fillMatch(idx){
+  const r = rows[idx], cell = $("#m" + idx), ucell = $("#u" + idx);
+  if (!cell || !ucell) return;
+  cell.innerHTML = "";
+  const sel = document.createElement("select");
+  const opt0 = document.createElement("option");
+  opt0.value = ""; opt0.textContent = "— koi match nahi —";
+  sel.appendChild(opt0);
+  const list = candidates(r.raw || "", 8);
+  if (r.match && BY_ID[r.match] && !list.find(i => i.id === r.match)) list.unshift(BY_ID[r.match]);
+  for (const it of list){
+    const o = document.createElement("option");
+    o.value = it.id;
+    o.textContent = `${it.name} · ${it.brand} (${it.unit.qty}${it.unit.unit})`;
+    sel.appendChild(o);
+  }
+  sel.value = r.match || "";
+  sel.addEventListener("change", () => { r.match = sel.value || null; paintUnit(idx); updateTotals(); });
+  cell.appendChild(sel);
+  paintUnit(idx);
+}
+
+function paintUnit(idx){
+  const r = rows[idx], ucell = $("#u" + idx);
+  if (!ucell) return;
+  ucell.innerHTML = "";
+  if (!r.match || !BY_ID[r.match]){ ucell.textContent = "—"; return; }
+  const it = BY_ID[r.match];
+  const unit = r.unit || it.unit;
+  const pb = r.price ? perBase(r.price / Math.max(1, r.qty), unit) : null;
+  ucell.textContent = pb ? money(pb) + perBaseLabel(unit) : "—";
+  const tag = document.createElement("div");
+  tag.className = "tag"; tag.style.marginTop = "4px";
+  tag.textContent = "book " + money(it.base);
+  ucell.appendChild(tag);
+}
+
+function updateTotals(){
+  const total = rows.reduce((s, r) => s + (r.price || 0), 0);
+  const matched = rows.filter(r => r.match).length;
+  $("#countPill").textContent = rows.length + " items · " + matched + " matched";
+  $("#totalPill").textContent = money(total);
+  rows.forEach((_, i) => paintUnit(i));
+}
+
+$("#toCompare").addEventListener("click", () => { if (!rows.length) go("scan"); else go("compare"); });
+$("#storeLimit").addEventListener("change", renderCompare);
+$("#useFee").addEventListener("change", renderCompare);
+
+/* ---------------- compare engine ---------------- */
+function buildLines(){
+  const lines = [];
+  for (const r of rows){
+    if (!r.match || !BY_ID[r.match] || !r.price) continue;
+    const item = BY_ID[r.match];
+    const unit = r.unit || item.unit;
+    lines.push({ item, qty: r.qty, paid: r.price, paidPer: perBase(r.price / Math.max(1, r.qty), unit), unit, offers: offersFor(item) });
+  }
+  return lines;
+}
+
+function plan(lines, maxStores, feeOn){
+  const used = new Map();
+  const assign = [];
+  let ok = true;
+
+  if (maxStores === 1){
+    let bestStore = null, bestTotal = Infinity;
+    for (const st of STORES){
+      let t = 0, possible = true;
+      for (const l of lines){
+        const o = l.offers.find(o => o.store.id === st.id);
+        if (!o){ possible = false; break; }
+        t += o.price;
+      }
+      if (!possible) continue;
+      const tot = t + (feeOn ? st.fee : 0);
+      if (tot < bestTotal){ bestTotal = tot; bestStore = st; }
+    }
+    if (bestStore){
+      for (const l of lines){
+        const o = l.offers.find(o => o.store.id === bestStore.id);
+        assign.push({ line: l, store: o ? bestStore : null, price: o ? o.price : null });
+      }
+    } else ok = false;
+  } else {
+    for (const l of lines){
+      if (!l.offers.length){ assign.push({ line: l, store: null, price: null }); continue; }
+      let pick = l.offers[0];
+      for (const o of l.offers){
+        if (used.has(o.store.id) && o.price <= l.offers[0].price * 1.04){ pick = o; break; }
+      }
+      assign.push({ line: l, store: pick.store, price: pick.price });
+      if (!used.has(pick.store.id)) used.set(pick.store.id, { store: pick.store, fee: feeOn ? (pick.store.fee || 0) : 0, sub: 0 });
+      used.get(pick.store.id).sub += pick.price;
+    }
+  }
+
+  if (maxStores === 1){
+    for (const a of assign){
+      if (!a.store) continue;
+      if (!used.has(a.store.id)) used.set(a.store.id, { store: a.store, fee: feeOn ? a.store.fee : 0, sub: 0 });
+      used.get(a.store.id).sub += (a.price || 0);
+    }
+  }
+
+  const sub = [...used.values()].reduce((s, v) => s + v.sub, 0);
+  const fees = [...used.values()].reduce((s, v) => s + v.fee, 0);
+  return { assign, used, sub, fees, total: sub + fees, ok };
+}
+
+function swapsFor(line){
+  const best = line.offers[0];
+  if (!best) return null;
+  const per = perBase(best.price, line.item.unit);
+  if (per == null) return null;
+  let bestAlt = null;
+  for (const it of CATALOG){
+    if (it.cat !== line.item.cat || it.id === line.item.id) continue;
+    const o = offersFor(it)[0];
+    if (!o) continue;
+    const p = perBase(o.price, it.unit);
+    if (p == null) continue;
+    if (p < per * 0.85 && (!bestAlt || p < bestAlt.per)) bestAlt = { it, o, per: p };
+  }
+  return bestAlt;
+}
+
+let lastPlan = null;
+
+function renderCompare(){
+  const lines = buildLines();
+  const box = $("#statBox"), cmp = $("#cmpBody"), planBox = $("#planBox");
+  cmp.innerHTML = ""; planBox.innerHTML = "";
+  lastPlan = null;
+
+  if (!lines.length){
+    box.innerHTML = '<div class="b"><div class="k">Status</div><div class="v warn" style="font-size:17px">Koi matched item nahi</div></div>';
+    $("#planCard").classList.add("hide");
+    return;
+  }
+  $("#planCard").classList.remove("hide");
+
+  const paidTotal = lines.reduce((s, l) => s + l.paid, 0);
+  const limit = parseInt($("#storeLimit").value, 10) || 1;
+  const feeOn = $("#useFee").checked;
+  const p = plan(lines, limit, feeOn);
+  const save = paidTotal - p.total;
+  const pct = paidTotal ? (save / paidTotal) * 100 : 0;
+  lastPlan = { paidTotal, total: p.total, save, pct, lines, plan: p };
+
+  box.innerHTML =
+    '<div class="b"><div class="k">Aapne diya</div><div class="v">' + money(paidTotal) + '</div></div>' +
+    '<div class="b"><div class="k">Best plan (fee ke saath)</div><div class="v">' + money(p.total) + '</div></div>' +
+    '<div class="b"><div class="k">Net bachat</div><div class="v ' + (save > 0 ? "good" : "bad") + '">' + (save > 0 ? "−" : "+") + money(Math.abs(save)) + '</div></div>' +
+    '<div class="b"><div class="k">Bachat %</div><div class="v ' + (pct > 0 ? "good" : "bad") + '">' + pct.toFixed(1) + '%</div></div>' +
+    '<div class="b"><div class="k">Dukaanein</div><div class="v">' + p.used.size + '</div></div>';
+
+  if (!p.ok || !p.used.size){
+    planBox.innerHTML = '<div class="warnbox">Ek dukaan mein sab items nahi mile. Store limit badhao ya "Max bachat" chuno.</div>';
+  } else {
+    const rowsHtml = [...p.used.values()].map(v =>
+      '<div class="splitrow"><span>' + esc(v.store.name) + ' <span class="tag">' + (v.fee ? "delivery " + money(v.fee) : "no fee") + '</span></span><b>' + money(v.sub + v.fee) + '</b></div>'
+    ).join("");
+    planBox.innerHTML = rowsHtml +
+      '<div class="splitrow" style="border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><b>Total</b><b>' + money(p.total) + '</b></div>' +
+      '<p class="xs muted" style="margin-top:10px">' + (feeOn ? "Delivery fee jodi gayi hai — chhoti basket pe fee bachat kha sakti hai." : "Delivery fee count nahi ho rahi.") + '</p>';
+  }
+
+  const sorted = [...lines].sort((a, b) => (b.paid - (b.offers[0] ? b.offers[0].price : b.paid)) - (a.paid - (a.offers[0] ? a.offers[0].price : a.paid)));
+  for (const l of sorted){
+    const best = l.offers[0];
+    const diff = best ? l.paid - best.price : 0;
+    const alt = swapsFor(l);
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td>' + esc(l.item.name) + '<div class="xs muted">' + esc(l.item.brand) + ' · ' + l.item.unit.qty + l.item.unit.unit + '</div></td>' +
+      '<td>' + l.qty + '</td>' +
+      '<td>' + money(l.paid) + (l.paidPer ? '<div class="xs muted">' + money(l.paidPer) + perBaseLabel(l.unit) + '</div>' : '') + '</td>' +
+      '<td>' + (best ? money(best.price) : "—") + (best ? '<div class="xs muted">' + money(perBase(best.price, l.item.unit)) + perBaseLabel(l.item.unit) + '</div>' : '') + '</td>' +
+      '<td>' + (best ? '<span class="tag ' + (best.live ? "live" : "") + '">' + esc(best.store.name) + '</span>' : "—") + '</td>' +
+      '<td style="font-weight:700;color:' + (diff > 0.5 ? "var(--good)" : "var(--mut)") + '">' + (diff > 0.5 ? money(diff) : "—") + '</td>' +
+      '<td>' + (alt ? esc(alt.it.name) + '<div class="xs muted">' + money(alt.o.price) + ' · ' + esc(alt.o.store.name) + '</div>' : "—") + '</td>';
+    cmp.appendChild(tr);
+  }
+}
+
+$("#exportBtn").addEventListener("click", () => {
+  const lines = buildLines();
+  const out = [["item","qty","paid","best_price","best_store","saving"]];
+  for (const l of lines){
+    const b = l.offers[0];
+    out.push([l.item.name, l.qty, l.paid, b ? b.price : "", b ? b.store.name : "", b ? (l.paid - b.price).toFixed(2) : ""]);
+  }
+  downloadCSV(out, "billbachat-report.csv");
+});
+
+function downloadCSV(arr, name){
+  const csv = arr.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type:"text/csv" }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+/* ---------------- save to history ---------------- */
+$("#saveBtn").addEventListener("click", () => {
+  if (!lastPlan){ renderCompare(); if (!lastPlan) return; }
+  const items = lastPlan.lines.map(l => ({
+    name: l.item.name, cat: l.item.cat, qty: l.qty, price: l.paid,
+    match: l.item.id, unit: l.unit
+  }));
+  history.unshift({
+    id: "h" + Date.now(), ts: Date.now(),
+    store: "Manual bill", items,
+    total: lastPlan.paidTotal, bestTotal: lastPlan.total, savings: lastPlan.save
+  });
+  history = history.slice(0, 200);
+  saveHist();
+  alert("History mein save ho gaya.");
+  renderHistory();
+});
+
+/* ---------------- history ---------------- */
+function renderHistory(){
+  const list = $("#histList");
+  $("#histPill").textContent = history.length + " bills";
+  if (!history.length){
+    list.innerHTML = '<div class="empty">Abhi koi bill save nahi. Compare tab se "History mein save" dabao.</div>';
+    return;
+  }
+  list.innerHTML = "";
+  for (const h of history){
+    const d = new Date(h.ts);
+    const div = document.createElement("div");
+    div.className = "histItem";
+    div.innerHTML =
+      '<div class="row"><b>' + d.toLocaleDateString("en-IN") + ' ' + d.toLocaleTimeString("en-IN", { hour:"2-digit", minute:"2-digit" }) + '</b>' +
+      '<span class="tag">' + h.items.length + ' items</span>' +
+      '<span class="grow"></span>' +
+      '<span class="tag ' + (h.savings > 0 ? "best" : "") + '">bachat ' + money(h.savings) + '</span>' +
+      '<button class="btn ghost xs" data-open="' + h.id + '">Open</button>' +
+      '<button class="btn ghost xs" data-del="' + h.id + '">✕</button></div>' +
+      '<div class="xs muted" style="margin-top:8px">' + money(h.total) + ' · best ' + money(h.bestTotal) + ' · ' + h.items.slice(0, 4).map(i => esc(i.name)).join(", ") + (h.items.length > 4 ? "…" : "") + '</div>';
+    list.appendChild(div);
+  }
+  $$("[data-open]", list).forEach(b => b.addEventListener("click", () => {
+    const h = history.find(x => x.id === b.dataset.open);
+    if (!h) return;
+    rows = h.items.map(i => ({ raw: i.name, qty: i.qty, price: i.price, unit: i.unit, match: i.match }));
+    renderReview(); go("review");
+  }));
+  $$("[data-del]", list).forEach(b => b.addEventListener("click", () => {
+    history = history.filter(x => x.id !== b.dataset.del);
+    saveHist(); renderHistory();
+  }));
+}
+$("#histClear").addEventListener("click", () => {
+  if (!history.length) return;
+  if (confirm("Saari history delete?")){ history = []; saveHist(); renderHistory(); }
+});
+$("#histExport").addEventListener("click", () => {
+  const out = [["date","items","total","best_total","savings"]];
+  for (const h of history) out.push([new Date(h.ts).toISOString(), h.items.length, h.total.toFixed(2), h.bestTotal.toFixed(2), h.savings.toFixed(2)]);
+  downloadCSV(out, "billbachat-history.csv");
+});
+
+/* ---------------- insights (Chart.js) ---------------- */
+let charts = {};
+function loadChartJS(){
+  return new Promise((res, rej) => {
+    if (window.Chart) return res();
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js";
+    s.onload = () => res();
+    s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+async function renderInsights(){
+  const stat = $("#insStat");
+  if (!history.length){
+    stat.innerHTML = '<div class="b"><div class="k">Data</div><div class="v warn" style="font-size:17px">History khaali hai</div></div>';
+    Object.values(charts).forEach(c => c.destroy());
+    charts = {};
+    return;
+  }
+  try { await loadChartJS(); } catch { return; }
+
+  const spend = history.reduce((s, h) => s + h.total, 0);
+  const saved = history.reduce((s, h) => s + Math.max(0, h.savings), 0);
+  const avg = spend / history.length;
+  stat.innerHTML =
+    '<div class="b"><div class="k">Total kharcha</div><div class="v">' + money(spend) + '</div></div>' +
+    '<div class="b"><div class="k">Total bachat</div><div class="v good">' + money(saved) + '</div></div>' +
+    '<div class="b"><div class="k">Avg bill</div><div class="v">' + money(avg) + '</div></div>' +
+    '<div class="b"><div class="k">Bills</div><div class="v">' + history.length + '</div></div>';
+
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+
+  const last = [...history].slice(0, 14).reverse();
+  const labels = last.map(h => new Date(h.ts).toLocaleDateString("en-IN", { day:"2-digit", month:"short" }));
+  const grid = { color:"rgba(255,255,255,.06)" }, tick = { color:"#8a9aab", font:{ size:11 } };
+  Chart.defaults.color = "#8a9aab";
+
+  charts.spend = new Chart($("#cSpend"), {
+    type: "line",
+    data: { labels, datasets: [{ label:"Kharcha ₹", data: last.map(h => h.total), borderColor:"#22d3ee",
+      backgroundColor:"rgba(34,211,238,.15)", fill:true, tension:.35, pointRadius:3 }] },
+    options: { maintainAspectRatio:false, plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid, ticks:tick }, y:{ grid, ticks:tick, beginAtZero:true } } }
+  });
+
+  const catTotals = {};
+  for (const h of history) for (const i of h.items) catTotals[i.cat || "Other"] = (catTotals[i.cat || "Other"] || 0) + i.price;
+  const catKeys = Object.keys(catTotals);
+  const palette = ["#a3e635","#22d3ee","#fbbf24","#fb7185","#818cf8","#4ade80","#f472b6","#38bdf8"];
+  charts.cat = new Chart($("#cCat"), {
+    type: "doughnut",
+    data: { labels: catKeys, datasets: [{ data: catKeys.map(k => catTotals[k]), backgroundColor: palette, borderColor:"#131b24", borderWidth:2 }] },
+    options: { maintainAspectRatio:false, plugins:{ legend:{ position:"right", labels:{ color:"#8a9aab", boxWidth:12 } } } }
+  });
+
+  charts.save = new Chart($("#cSave"), {
+    type: "bar",
+    data: { labels, datasets: [{ label:"Bachat ₹", data: last.map(h => Math.max(0, h.savings)),
+      backgroundColor: last.map(h => h.savings > 0 ? "rgba(163,230,53,.75)" : "rgba(251,113,133,.6)"), borderRadius:6 }] },
+    options: { maintainAspectRatio:false, plugins:{ legend:{ display:false } },
+      scales:{ x:{ grid, ticks:tick }, y:{ grid, ticks:tick, beginAtZero:true } } }
+  });
+}
+
+/* ---------------- share card ---------------- */
+$("#cardBtn").addEventListener("click", drawCard);
+$("#dlCard").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = $("#shareCv").toDataURL("image/png");
+  a.download = "billbachat-card.png"; a.click();
+});
+
+function wrapText(ctx, text, x, y, maxW, lh){
+  const words = text.split(" ");
+  let line = "", yy = y;
+  for (const w of words){
+    const test = line ? line + " " + w : w;
+    if (ctx.measureText(test).width > maxW && line){
+      ctx.fillText(line, x, yy); line = w; yy += lh;
+    } else line = test;
+  }
+  if (line) ctx.fillText(line, x, yy);
+  return yy;
+}
+
+function drawCard(){
+  if (!lastPlan) renderCompare();
+  if (!lastPlan) return;
+  const cv = $("#shareCv");
+  cv.width = 1080; cv.height = 1350;
+  const ctx = cv.getContext("2d");
+
+  const g = ctx.createLinearGradient(0, 0, 1080, 1350);
+  g.addColorStop(0, "#0a0e13"); g.addColorStop(.55, "#101b16"); g.addColorStop(1, "#0a1418");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1350);
+
+  ctx.fillStyle = "rgba(163,230,53,.10)";
+  ctx.beginPath(); ctx.arc(980, 130, 320, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(34,211,238,.09)";
+  ctx.beginPath(); ctx.arc(90, 1240, 300, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#a3e635"; ctx.font = "800 40px ui-sans-serif,system-ui";
+  ctx.fillText("₹ BillBachat", 80, 120);
+  ctx.fillStyle = "#8a9aab"; ctx.font = "500 26px ui-sans-serif,system-ui";
+  ctx.fillText(new Date().toLocaleDateString("en-IN", { day:"2-digit", month:"long", year:"numeric" }), 80, 168);
+
+  ctx.fillStyle = "#e9eff6"; ctx.font = "700 34px ui-sans-serif,system-ui";
+  ctx.fillText("Is bill pe bach sakta tha", 80, 280);
+
+  ctx.fillStyle = "#a3e635"; ctx.font = "900 150px ui-sans-serif,system-ui";
+  ctx.fillText(money(Math.max(0, lastPlan.save)), 76, 430);
+
+  ctx.fillStyle = "#8a9aab"; ctx.font = "500 30px ui-sans-serif,system-ui";
+  ctx.fillText(lastPlan.pct.toFixed(1) + "% — " + money(lastPlan.paidTotal) + " ke bill pe", 80, 490);
+
+  // top swaps
+  const top = [...lastPlan.lines]
+    .map(l => ({ l, d: l.paid - (l.offers[0] ? l.offers[0].price : l.paid), o: l.offers[0] }))
+    .filter(x => x.d > 0 && x.o).sort((a, b) => b.d - a.d).slice(0, 4);
+
+  let y = 580;
+  ctx.font = "700 26px ui-sans-serif,system-ui"; ctx.fillStyle = "#22d3ee";
+  ctx.fillText("TOP BACHAT", 80, y); y += 46;
+  ctx.font = "500 27px ui-sans-serif,system-ui";
+  for (const t of top){
+    ctx.fillStyle = "#e9eff6";
+    const end = wrapText(ctx, t.l.item.name + "  ·  " + t.o.store.name, 80, y, 620, 34);
+    ctx.fillStyle = "#4ade80"; ctx.font = "800 30px ui-sans-serif,system-ui";
+    ctx.fillText("−" + money(t.d), 780, y);
+    ctx.font = "500 27px ui-sans-serif,system-ui";
+    y = Math.max(end, y) + 52;
+  }
+  if (!top.length){
+    ctx.fillStyle = "#8a9aab"; ctx.fillText("Aapki basket already best-rate pe thi.", 80, y); y += 60;
+  }
+
+  ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.fillRect(80, 1130, 920, 2);
+  ctx.fillStyle = "#8a9aab"; ctx.font = "500 26px ui-sans-serif,system-ui";
+  ctx.fillText("Bill ki photo → OCR → rate compare → bachat", 80, 1190);
+  ctx.fillStyle = "#a3e635"; ctx.font = "800 30px ui-sans-serif,system-ui";
+  ctx.fillText("billbachat · free · private · offline", 80, 1245);
+
+  $("#cardWrap").classList.remove("hide");
+}
+
+$("#waBtn").addEventListener("click", () => {
+  if (!lastPlan) renderCompare();
+  if (!lastPlan) return;
+  const txt = "₹ BillBachat\n\nIs bill pe " + money(Math.max(0, lastPlan.save)) + " bach sakta tha (" +
+    lastPlan.pct.toFixed(1) + "%).\nTotal " + money(lastPlan.paidTotal) + " ka bill tha.\n\nBill ki photo do, bachat dekho — free, private, offline.";
+  window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+});
+
+/* ---------------- price book ---------------- */
+function renderBook(){
+  const head = $("#bookHead"), body = $("#bookBody");
+  head.innerHTML = '<th style="min-width:220px">Item</th><th>Pack</th>' + STORES.map(s => "<th>" + esc(s.name) + "</th>").join("");
+  body.innerHTML = "";
+
+  const q = norm($("#bookSearch").value || "");
+  const cat = $("#catFilter").value || "";
+  const list = CATALOG.filter(i => (!cat || i.cat === cat) && (!q || norm(i.name).includes(q) || score(q, i) > 0.32)).slice(0, 140);
+
+  for (const it of list){
+    const tr = document.createElement("tr");
+    const tdN = document.createElement("td");
+    tdN.innerHTML = esc(it.name) + '<div class="xs muted">' + esc(it.brand) + " · " + esc(it.cat) + (it.custom ? " · custom" : "") + "</div>";
+    const tdU = document.createElement("td");
+    tdU.className = "xs muted"; tdU.textContent = it.unit.qty + it.unit.unit;
+    tr.append(tdN, tdU);
+
+    for (const st of STORES){
+      const td = document.createElement("td");
+      const inp = document.createElement("input");
+      inp.type = "number"; inp.step = "0.01"; inp.min = "0"; inp.style.width = "80px";
+      const p = priceFor(it, st.id);
+      inp.value = p == null ? "" : p;
+      inp.addEventListener("change", () => {
+        const v = inp.value.trim();
+        overrides[it.id + "|" + st.id] = v === "" ? null : Math.max(0, parseFloat(v));
+        saveOv();
+      });
+      td.appendChild(inp);
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+  if (!list.length) body.innerHTML = '<tr><td colspan="9" class="muted sm" style="padding:18px">Kuch nahi mila.</td></tr>';
+}
+$("#bookSearch").addEventListener("input", renderBook);
+$("#catFilter").addEventListener("change", renderBook);
+$("#resetBook").addEventListener("click", () => { overrides = {}; saveOv(); renderBook(); });
+$("#exportBook").addEventListener("click", () => {
+  const out = [["item","store","price"]];
+  for (const it of CATALOG) for (const st of STORES){
+    const p = priceFor(it, st.id);
+    if (p != null) out.push([it.name, st.name, p]);
+  }
+  downloadCSV(out, "price-book.csv");
+});
+$("#importBtn").addEventListener("click", () => $("#csvFile").click());
+$("#csvFile").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const txt = await f.text();
+  let n = 0;
+  for (const line of txt.split(/\r?\n/).slice(1)){
+    const parts = line.split(",").map(x => x.trim().replace(/^"|"$/g, ""));
+    if (parts.length < 3) continue;
+    const m = bestMatch(parts[0]);
+    const st = STORES.find(s => s.name.toLowerCase() === parts[1].toLowerCase() || s.id === parts[1].toLowerCase());
+    if (!m || !st) continue;
+    const v = parseFloat(parts[2]);
+    overrides[m.item.id + "|" + st.id] = isNaN(v) ? null : v;
+    n++;
+  }
+  saveOv(); renderBook();
+  alert(n + " rate import hue.");
+});
+
+/* custom item */
+$("#ciAdd").addEventListener("click", () => {
+  const name = $("#ciName").value.trim();
+  const price = parseFloat($("#ciPrice").value) || 1;
+  const uRaw = ($("#ciUnit").value || "1pc").trim();
+  const bc = $("#ciBc").value.trim();
+  if (!name) return;
+  const um = uRaw.match(UNIT_RE);
+  let unit = { qty:1, unit:"pc" };
+  if (um){
+    const u = um[2].toLowerCase();
+    unit = { qty: parseFloat(um[1]), unit: u === "kg" ? "kg" : u[0] === "l" ? "L" : u[0] === "m" ? "ml" : "pc" };
+  }
+  const item = { id: "c_" + Date.now(), name, brand: "Custom", cat: "Custom", unit, base: price, custom: true, bc };
+  customItems.push(item); saveCustom();
+  CATALOG = CATALOG.concat([item]); buildIndex();
+  $("#ciName").value = ""; $("#ciPrice").value = ""; $("#ciUnit").value = ""; $("#ciBc").value = "";
+  renderBook();
+});
+
+/* ---------------- live worker ---------------- */
+$("#liveSave").addEventListener("click", () => {
+  liveUrl = $("#liveUrl").value.trim();
+  localStorage.setItem("bb_liveurl", liveUrl);
+  $("#liveLog").textContent = liveUrl ? "URL saved." : "URL hata diya.";
+});
+$("#liveFetch").addEventListener("click", async () => {
+  const url = $("#liveUrl").value.trim();
+  if (!url){ $("#liveLog").textContent = "Pehle worker URL daalo."; return; }
+  const names = [...new Set(rows.filter(r => r.match).map(r => BY_ID[r.match]).filter(Boolean))];
+  if (!names.length){ $("#liveLog").textContent = "Pehle bill items banao (Review tab)."; return; }
+  $("#liveLog").textContent = "Fetching…";
+  liveMap = {};
+  let got = 0, fail = 0;
+  for (const it of names){
+    try {
+      const r = await fetch(url + "?q=" + encodeURIComponent(it.name + " " + it.brand), { mode:"cors" });
+      const j = await r.json();
+      const hits = (j.hits || []).filter(h => h.price > 0).slice(0, 3)
+        .map(h => ({ store: h.store || "Live", price: h.price }));
+      if (hits.length){ liveMap[it.id] = hits; got++; }
+    } catch { fail++; }
+  }
+  $("#liveLog").textContent = got + " items ke live rate mile" + (fail ? " · " + fail + " fail" : "");
+  renderCompare();
+});
+
+/* ---------------- PWA ---------------- */
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault(); installEvt = e;
+  $("#installBtn").classList.remove("hide");
+});
+$("#installBtn").addEventListener("click", async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  await installEvt.userChoice;
+  installEvt = null;
+  $("#installBtn").classList.add("hide");
+});
+
+/* ---------------- init ---------------- */
+boot();
+CATS.forEach(c => {
+  const o = document.createElement("option");
+  o.value = c; o.textContent = c;
+  $("#catFilter").appendChild(o);
+});
+$("#catFilter").insertAdjacentHTML("afterbegin", '<option value="">Sab categories</option>');
+renderBook();
+renderReview();
+renderHistory();
+</script>
+</body>
+</html>

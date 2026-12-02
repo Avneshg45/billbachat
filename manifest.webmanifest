@@ -1,0 +1,17 @@
+{
+  "name": "BillBachat — Bill OCR + Price Compare",
+  "short_name": "BillBachat",
+  "description": "Bill ki photo lo, items nikaalo, store rates compare karo aur bachat dekho. Free, private, offline.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0e13",
+  "theme_color": "#0a0e13",
+  "lang": "hi-IN",
+  "categories": ["shopping", "finance", "utilities"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
